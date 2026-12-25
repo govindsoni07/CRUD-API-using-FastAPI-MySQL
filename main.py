@@ -10,7 +10,7 @@ def get_connection():
     conn=mysql.connector.connect(
         host="localhost",
         user="root",
-        password="123456",
+        password="MYPASS",
         database="College_CRUD"
     )
     return conn
@@ -200,4 +200,39 @@ def patch_student(student_id: int, student: StudentUpdate):
 
     return {
         "message": "Student details updated successfully"
+    }
+
+#op 4 (Delte)
+# DELETE API - Delete student using ID
+@app.delete("/students/{student_id}")
+def delete_student(student_id: int):
+
+    # Connect to MySQL
+    conn = get_connection()
+
+    # Create cursor
+    cursor = conn.cursor()
+
+    # SQL query to delete student
+    query = "DELETE FROM students WHERE id=%s"
+
+    # Execute query
+    cursor.execute(query, (student_id,))
+
+    # Check whether student exists
+    if cursor.rowcount == 0:
+        cursor.close()
+        conn.close()
+        raise HTTPException(status_code=404, detail="Student not found")
+
+    # Save changes
+    conn.commit()
+
+    # Close connection
+    cursor.close()
+    conn.close()
+
+    # Return response
+    return {
+        "message": "Student deleted successfully"
     }
