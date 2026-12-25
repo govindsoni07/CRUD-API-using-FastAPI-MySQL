@@ -1,0 +1,54 @@
+from fastapi import FastAPI,HTTPException
+from pydantic import BaseModel
+import mysql.connector
+
+app=FastAPI()
+
+
+#first we create a connection of database
+def get_connection():
+    conn=mysql.connector.connect(
+        host="localhost",
+        user="root",
+        password="123456",
+        database="College_CRUD"
+    )
+    return conn
+
+#models receveing students details
+class Students(BaseModel):
+    name:str
+    email=str
+    age:int
+
+
+#operation 1 (Create)
+# POST API - Insert a new student
+@app.post("/students")
+def create_students(student:Students):
+    #connect to my sql
+    conn=get_connection()
+
+    #create a cursor to execute sql query
+    cursor=conn.cursor()
+
+    #sql query to insert data
+    query="insert into students(name,email,age) values (%s,%s,%s)"
+
+    #execute
+    cursor.execute(query,(student.name,student.email,student.age))
+
+    #save
+    conn.commit()
+
+    # Get automatically generated student ID
+    student_id = cursor.lastrowid
+
+    #close cursor and connection
+    cursor.close()
+    conn.close()
+
+    return{
+        "message":"Student create succssfully",
+        "id":student_id
+    }
