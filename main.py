@@ -79,3 +79,29 @@ def get_students():
     return{
         result
     }
+
+# GET API - Display one student using ID
+@app.get("/students/{user_id}")
+def get_student(student_id:int):
+    #connect to my sql
+    conn=get_connection()
+
+    #cursor set
+    cursor=conn.cursor(dictionary=True)
+
+    #query
+    query="select * from students where id=%s"
+
+    #execute
+    cursor.execute(query,(student_id,))
+
+    #fetch one record
+    result=cursor.fetchone()
+
+    cursor.close()
+    conn.close()
+    if result is None:
+        raise HTTPException(status_code=404,detail="Not found")
+    return{
+        result
+    }
