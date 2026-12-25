@@ -105,3 +105,42 @@ def get_student(student_id:int):
     return{
         result
     }
+
+#op 3 (PUT)
+# PUT API - Update all student details
+
+@app.put("/students/{student_id}")
+def update_student(studend_id:int,student:Students):
+
+    #connection
+    conn=get_connection()
+
+    #cursor set
+    cursor=conn.cursor(dictionary=True)
+
+    #update query
+    query="update student set name=%s,email=%s,age:%s where id = %s"
+
+    #execute query
+    cursor.execute(query,(student.name,student.email,student.age,studend_id))
+
+    result=cursor.fetchone()
+
+    # If student does not exist, return error
+    if result is None:
+        cursor.close()
+        conn.close()
+        raise HTTPException(status_code=404, detail="Student not found")
+
+    # Save changes
+    conn.commit()
+
+    # Close connection
+    cursor.close()
+    conn.close()
+
+    # Return updated details
+    return {
+        "message": "Student updated successfully",
+        "student": result
+    }
