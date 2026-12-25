@@ -1,5 +1,7 @@
+
 from fastapi import FastAPI,HTTPException
 from pydantic import BaseModel
+from typing import Optional
 import mysql.connector
 
 app=FastAPI()
@@ -10,7 +12,7 @@ def get_connection():
     conn=mysql.connector.connect(
         host="localhost",
         user="root",
-        password="MYPASS",
+        password="123456",
         database="College_CRUD"
     )
     return conn
@@ -18,8 +20,14 @@ def get_connection():
 #models receveing students details
 class Students(BaseModel):
     name:str
-    email=str
+    email:str
     age:int
+
+
+class StudentUpdate(BaseModel):
+    name:Optional[str]=None
+    email:Optional[str]=None
+    age:Optional[int]=None
 
 
 #operation 1 (Create)
@@ -55,7 +63,7 @@ def create_students(student:Students):
 
 #op 2 (Read)
 # GET API - Display all students
-@app.get("/studetns")
+@app.get("/students")
 def get_students():
     #first connection set
     conn=get_connection()
@@ -64,7 +72,7 @@ def get_students():
     cursor=conn.cursor(dictionary=True)
     
     #sql query to fetch
-    query="select * from studnets"
+    query="select * from students"
 
     #execute
     cursor.execute(query)
@@ -76,12 +84,10 @@ def get_students():
     cursor.close()
     conn.close()
 
-    return{
-        result
-    }
+    return result
 
 # GET API - Display one student using ID
-@app.get("/students/{user_id}")
+@app.get("/students/{student_id}")
 def get_student(student_id:int):
     #connect to my sql
     conn=get_connection()
@@ -102,35 +108,35 @@ def get_student(student_id:int):
     conn.close()
     if result is None:
         raise HTTPException(status_code=404,detail="Not found")
-    return{
-        result
-    }
+    return result
 
 #op 3 (PUT)
 # PUT API - Update all student details
 
 @app.put("/students/{student_id}")
-def update_student(studend_id:int,student:Students):
+def update_student(student_id:int,student:Students):
 
     #connection
     conn=get_connection()
 
     #cursor set
-    cursor=conn.cursor(dictionary=True)
+    cursor=conn.cursor()
 
     #update query
-    query="update student set name=%s,email=%s,age:%s where id = %s"
+    query="update students set name=%s,email=%s,age=%s where id = %s"
 
     #execute query
-    cursor.execute(query,(student.name,student.email,student.age,studend_id))
+    cursor.execute(query,(student.name,student.email,student.age,student_id))
 
-    result=cursor.fetchone()
+    #check whether student exists
+    if cursor.rowcount == 0:
+        cursor.execute("select id from students where id=%s",(student_id,))
+        result=cursor.fetchone()
 
-    # If student does not exist, return error
-    if result is None:
-        cursor.close()
-        conn.close()
-        raise HTTPException(status_code=404, detail="Student not found")
+        if result is None:
+            cursor.close()
+            conn.close()
+            raise HTTPException(status_code=404, detail="Student not found")
 
     # Save changes
     conn.commit()
@@ -141,8 +147,7 @@ def update_student(studend_id:int,student:Students):
 
     # Return updated details
     return {
-        "message": "Student updated successfully",
-        "student": result
+        "message": "Student updated successfully"
     }
 
 # PATCH API - Update selected student details
@@ -150,7 +155,7 @@ def update_student(studend_id:int,student:Students):
 def patch_student(student_id: int, student: StudentUpdate):
 
     # Connect to MySQL
-    connection = get_db_connection()
+    connection = get_connection()
 
     # Create cursor to execute SQL queries
     cursor = connection.cursor()
