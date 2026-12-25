@@ -52,3 +52,30 @@ def create_students(student:Students):
         "message":"Student create succssfully",
         "id":student_id
     }
+
+#op 2 (Read)
+# GET API - Display all students
+@app.get("/studetns")
+def get_students():
+    #first connection set
+    conn=get_connection()
+
+    #then cursor set
+    cursor=conn.cursor(dictionary=True)
+    
+    #sql query to fetch
+    query="select * from studnets"
+
+    #execute
+    cursor.execute(query)
+
+    #fetch all records
+    result=cursor.fetchall()
+
+    #close connection
+    cursor.close()
+    conn.close()
+
+    return{
+        result
+    }
