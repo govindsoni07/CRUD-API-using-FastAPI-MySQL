@@ -144,3 +144,60 @@ def update_student(studend_id:int,student:Students):
         "message": "Student updated successfully",
         "student": result
     }
+
+# PATCH API - Update selected student details
+@app.patch("/students/{student_id}")
+def patch_student(student_id: int, student: StudentUpdate):
+
+    # Connect to MySQL
+    connection = get_db_connection()
+
+    # Create cursor to execute SQL queries
+    cursor = connection.cursor()
+
+    # Check whether student exists
+    cursor.execute(
+        "SELECT * FROM students WHERE id = %s",
+        (student_id,)
+    )
+
+    existing_student = cursor.fetchone()
+
+    # If student does not exist, return error
+    if existing_student is None:
+        cursor.close()
+        connection.close()
+
+        raise HTTPException(status_code=404, detail="Student not found")
+
+    # Update name if provided
+    if student.name is not None:
+        cursor.execute(
+            "UPDATE students SET name = %s WHERE id = %s",
+            (student.name, student_id)
+        )
+
+    # Update email if provided
+    if student.email is not None:
+        cursor.execute(
+            "UPDATE students SET email = %s WHERE id = %s",
+            (student.email, student_id)
+        )
+
+    # Update age if provided
+    if student.age is not None:
+        cursor.execute(
+            "UPDATE students SET age = %s WHERE id = %s",
+            (student.age, student_id)
+        )
+
+    # Save changes in database
+    connection.commit()
+
+    # Close cursor and connection
+    cursor.close()
+    connection.close()
+
+    return {
+        "message": "Student details updated successfully"
+    }
